@@ -194,13 +194,14 @@ export type SiteConfig = {
 }
 
 export const siteConfig: SiteConfig = {
-  name: 'Who We Are',
+  name: 'Education & Empowerment, Inc.',
   tagline: 'Who We Are',
   mission: 'Supports & services for people with disabilities',
   // Empty = the footer's Donate / Volunteer links email contactEmail instead.
   donationUrl: '',
   volunteerUrl: '',
-  description: 'Supports & services for people with disabilities',
+  description:
+    'Education & Empowerment, Inc. provides supports and services for people with disabilities.',
   shortDescription: 'Supports & services for people with disabilities',
   url: 'https://educationandempowerment.org',
   twitterHandle: '',
