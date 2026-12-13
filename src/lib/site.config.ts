@@ -203,7 +203,7 @@ export const siteConfig: SiteConfig = {
   description:
     'Education & Empowerment, Inc. provides supports and services for people with disabilities.',
   shortDescription: 'Supports & services for people with disabilities',
-  url: 'https://educationandempowerment.org',
+  url: 'https://freeforcharity.github.io',
   twitterHandle: '',
   contactEmail: '',
   keywords: ['Who We Are'],
