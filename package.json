@@ -8,7 +8,7 @@
   },
   "scripts": {
     "dev": "next dev --turbopack",
-    "build": "next build && FFC_POLICY_SHELL=2016/index.html node scripts/ffc-wrap-policy-pages.mjs out",
+    "build": "next build && FFC_POLICY_SHELL=2016/index.html FFC_CANONICAL_ORIGIN=https://educationandempowerment.org node scripts/ffc-wrap-policy-pages.mjs out",
     "preview": "pnpm exec serve out -l 3000",
     "lint": "eslint",
     "format": "prettier --write .",

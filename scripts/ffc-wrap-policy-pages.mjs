@@ -203,6 +203,9 @@ export function wrapPolicyPage(shellHtml, policyHtml, route, depthOverride, opts
     block +
     liftRelativeUrls(shell.slice(region[1]), depth);
   if (opts.shellDepth) {
+    // An archive shell can carry WordPress's noindex for date archives; a
+    // policy page must stay indexable.
+    out = out.replace(/<meta\b[^>]*name=["']robots["'][^>]*content=["'][^"']*noindex[^>]*>/gi, '');
     // An archive shell's body classes would style the page as a listing.
     out = out.replace(/(<body\b[^>]*\bclass=")([^"]*)"/i, (m, a, cls) => {
       const kept = cls
@@ -227,7 +230,8 @@ export function wrapPolicyPage(shellHtml, policyHtml, route, depthOverride, opts
   if (route) {
     out = out.replace(
       /<\/title>/i,
-      () => `</title><link rel="canonical" href="/${route}${depthOverride === 0 ? '' : '/'}">`,
+      () =>
+        `</title><link rel="canonical" href="${(process.env.FFC_CANONICAL_ORIGIN || '').replace(/\/+$/, '')}/${route}${depthOverride === 0 ? '' : '/'}">`,
     );
   }
   return out;
