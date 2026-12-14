@@ -1,6 +1,6 @@
 import sys, re, pathlib
-sys.path.insert(0,'/tmp/fixers')
-from importlib import import_module
+sys.path.insert(0,str(pathlib.Path(__file__).resolve().parent))
+from transplant_lib import localize
 copy_root, shell_rel, live_file, dest_rel, host, mainre = sys.argv[1:7]
 root=pathlib.Path(copy_root)
 shell=(root/shell_rel).read_text(encoding='utf-8'); lv=pathlib.Path(live_file).read_text(encoding='utf-8')
