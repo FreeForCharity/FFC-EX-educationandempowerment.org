@@ -180,20 +180,40 @@ function titleOf(html) {
  * Returns null when either page lacks a usable region, so the caller keeps
  * the original page rather than shipping a broken one.
  */
-export function wrapPolicyPage(shellHtml, policyHtml, route, depthOverride) {
+export function wrapPolicyPage(shellHtml, policyHtml, route, depthOverride, opts = {}) {
   const shell = String(shellHtml);
-  const body = policyBody(policyHtml);
+  const body = opts.body ?? policyBody(policyHtml);
   const region = contentRegion(shell);
-  const depth = depthOverride ?? (route ? String(route).split('/').filter(Boolean).length : 0);
+  // A shell that is not the home page already sits `shellDepth` folders down,
+  // so only the difference has to be climbed.
+  const shellDepth = opts.shellDepth || 0;
+  const routeDepth =
+    depthOverride ?? (route ? String(route).split('/').filter(Boolean).length : 0);
+  const depth = Math.max(0, routeDepth - shellDepth);
   if (!body || !region) return null;
-  const block =
-    `<div id="${WRAP_MARKER}" style="max-width:860px;margin:40px auto;padding:0 20px;` +
-    `line-height:1.7">${body}</div>`;
+  // With an inner-page shell (Genesis themes), use the theme's own entry box
+  // so the page gets the same white card, title and type as every other page.
+  const block = opts.shellDepth
+    ? `<article id="${WRAP_MARKER}" class="page entry"><div class="entry-content">${body}</div></article>`
+    : `<div id="${WRAP_MARKER}" style="max-width:860px;margin:40px auto;padding:0 20px;` +
+      `line-height:1.7">${body}</div>`;
   // Lift only the shell's own URLs; the policy body's links are root-relative.
   let out =
     liftRelativeUrls(shell.slice(0, region[0]), depth) +
     block +
     liftRelativeUrls(shell.slice(region[1]), depth);
+  if (opts.shellDepth) {
+    // An archive shell can carry WordPress's noindex for date archives; a
+    // policy page must stay indexable.
+    out = out.replace(/<meta\b[^>]*name=["']robots["'][^>]*content=["'][^"']*noindex[^>]*>/gi, '');
+    // An archive shell's body classes would style the page as a listing.
+    out = out.replace(/(<body\b[^>]*\bclass=")([^"]*)"/i, (m, a, cls) => {
+      const kept = cls
+        .split(/\s+/)
+        .filter((c) => c && !/^(?:archive|date|category(?:-.*)?|blog|home|paged(?:-.*)?)$/.test(c));
+      return `${a}${['page', ...kept].join(' ')}"`;
+    });
+  }
   const title = titleOf(policyHtml);
   if (title) out = out.replace(/<title[^>]*>[\s\S]*?<\/title>/i, () => `<title>${title}</title>`);
   // The shell is the home page: its canonical and description describe `/`.
@@ -210,7 +230,8 @@ export function wrapPolicyPage(shellHtml, policyHtml, route, depthOverride) {
   if (route) {
     out = out.replace(
       /<\/title>/i,
-      () => `</title><link rel="canonical" href="/${route}${depthOverride === 0 ? '' : '/'}">`,
+      () =>
+        `</title><link rel="canonical" href="${(process.env.FFC_CANONICAL_ORIGIN || '').replace(/\/+$/, '')}/${route}${depthOverride === 0 ? '' : '/'}">`,
     );
   }
   return out;
@@ -222,10 +243,23 @@ export function isNextBuilt(html) {
 }
 
 /** Re-wrap every policy page present in outDir. Returns the routes changed. */
+/**
+ * The page whose design the policy and 404 pages borrow. Default: the home
+ * page. A site whose home page carries a hero or landing widgets (Genesis
+ * Agency Pro: the "Providing Services..." banner) sets FFC_POLICY_SHELL to an
+ * ordinary inner page instead, e.g. `2016/index.html`.
+ */
+export function shellFor(outDir) {
+  const rel = (process.env.FFC_POLICY_SHELL || 'index.html').replace(/^\/+/, '');
+  const path = join(outDir, rel);
+  if (!existsSync(path)) return null;
+  return { html: readFileSync(path, 'utf8'), depth: rel.split('/').length - 1, rel };
+}
+
 export function wrapPolicyPages(outDir) {
-  const shellPath = join(outDir, 'index.html');
-  if (!existsSync(shellPath)) return [];
-  const shell = readFileSync(shellPath, 'utf8');
+  const sh = shellFor(outDir);
+  if (!sh) return [];
+  const shell = sh.html;
   const done = [];
   for (const route of POLICY_ROUTES) {
     // trailingSlash: true exports route/index.html; the default exports
@@ -240,11 +274,51 @@ export function wrapPolicyPages(outDir) {
       // Only the template's own (Next-built) policy pages. A policy page the
       // cloned site had itself is already in its design (instituteofforgiveness.org).
       if (!isNextBuilt(page)) continue;
-      const wrapped = wrapPolicyPage(shell, page, route, depth);
+      const wrapped = wrapPolicyPage(shell, page, route, depth, { shellDepth: sh.depth });
       if (!wrapped) continue;
       writeFileSync(p, wrapped);
       if (!done.includes(route)) done.push(route);
     }
+  }
+  return done;
+}
+
+/**
+ * The template's 404 page in the site's own design. GitHub Pages serves
+ * 404.html at whatever depth the bad URL had, so the page gets a <base> at the
+ * shell's own folder and every relative URL in it resolves as it does there.
+ */
+export function wrapNotFoundPages(outDir, basePath = process.env.NEXT_PUBLIC_BASE_PATH || '') {
+  const sh = shellFor(outDir);
+  if (!sh) return [];
+  const done = [];
+  const up = '../'.repeat(sh.depth);
+  const body =
+    '<header class="entry-header"><h1 class="entry-title">Not found, error 404</h1></header>' +
+    '<p>The page you are looking for no longer exists. Perhaps you can return back to the ' +
+    `<a href="${up || './'}">homepage</a> and see if you can find what you are looking for.</p>`;
+  for (const p of [join(outDir, '404.html'), join(outDir, '404', 'index.html')]) {
+    if (!existsSync(p)) continue;
+    const page = readFileSync(p, 'utf8');
+    if (page.includes(`id="${WRAP_MARKER}"`) || !isNextBuilt(page)) continue;
+    let wrapped = wrapPolicyPage(sh.html, page, null, sh.depth, {
+      shellDepth: sh.depth || 1,
+      body,
+    });
+    if (!wrapped) continue;
+    const dir = sh.rel.split('/').slice(0, -1).join('/');
+    const base = `${String(basePath).replace(/\/+$/, '')}/${dir ? `${dir}/` : ''}`;
+    wrapped = wrapped.replace(/<base\b[^>]*>/gi, '');
+    wrapped = wrapped.replace(/<meta\b[^>]*name=["']robots["'][^>]*>/gi, '');
+    wrapped = wrapped.replace(
+      /<head\b[^>]*>/i,
+      (h) => `${h}<base href="${base}"><meta name="robots" content="noindex">`,
+    );
+    wrapped = wrapped.replace(/<title[^>]*>[\s\S]*?<\/title>/i, (t) =>
+      t.replace(/>[\s\S]*?</, (x) => `>Page not found | ${x.slice(1, -1).split(' | ').pop()}<`),
+    );
+    writeFileSync(p, wrapped);
+    done.push(p);
   }
   return done;
 }
@@ -255,4 +329,6 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   console.log(
     `[ffc-wrap-policy-pages] ${done.length ? done.join(', ') : 'no policy pages'} wrapped in the site's own design`,
   );
+  const nf = wrapNotFoundPages(outDir);
+  console.log(`[ffc-wrap-policy-pages] 404 page ${nf.length ? 'wrapped' : 'not wrapped'}`);
 }

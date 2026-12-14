@@ -205,14 +205,23 @@ export const siteConfig: SiteConfig = {
   shortDescription: 'Supports & services for people with disabilities',
   url: 'https://freeforcharity.github.io',
   twitterHandle: '',
-  contactEmail: '',
+  contactEmail: 'connecting@educationandempowerment.org',
   keywords: ['Who We Are'],
   themeColor: '#ffffff',
   vulnerabilityDisclosurePath: '/vulnerability-disclosure-policy',
   social: [],
   ein: '',
-  phone: { display: '', tel: '' },
-  addresses: [],
+  // Email, phone and address are the ones the charity's own site lists
+  // (footer "Our Location" / "Connect With Us" widgets).
+  phone: { display: '(863) 229-5485', tel: '+18632295485' },
+  addresses: [
+    {
+      label: 'Our Location',
+      lines: ['1134 1st St So', 'Winter Haven, Florida 33880'],
+      mapUrl:
+        'https://www.google.com/maps/search/?api=1&query=1134+1st+St+S%2C+Winter+Haven%2C+FL+33880',
+    },
+  ],
   taxStatusLabel: '',
   guidestar: { sealUrl: '', profileUrl: '', directProfileUrl: '' },
   supportedBy: {
@@ -223,17 +232,7 @@ export const siteConfig: SiteConfig = {
   // parentOrg is intentionally unset: this template is for standalone
   // charities by default. Set it only for a genuine "a project of"
   // fiscal-sponsorship relationship.
-  pending: [
-    'email',
-    'phone',
-    'address',
-    'ein',
-    'guidestar',
-    'social',
-    'team',
-    'donationUrl',
-    'volunteerUrl',
-  ],
+  pending: ['ein', 'guidestar', 'social', 'team', 'donationUrl', 'volunteerUrl'],
 }
 
 function configuredBasePath(): string {
