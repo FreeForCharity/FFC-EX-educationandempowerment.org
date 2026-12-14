@@ -212,7 +212,7 @@ body.custom-background { background-color: #f9f9f9; }
 				return;
 			}
 			if ( dropdown.value ) {
-				document.location.href = dropdown.value;
+				const ffcArchiveUrls = ["", "../../2016/11/index.html"]; const ffcUrl = ffcArchiveUrls[ dropdown.selectedIndex ]; if ( ffcUrl ) { document.location.href = ffcUrl; }
 			}
 		}, 250 );
 	}
