@@ -205,7 +205,7 @@ export const siteConfig: SiteConfig = {
   shortDescription: 'Supports & services for people with disabilities',
   url: 'https://educationandempowerment.org',
   twitterHandle: '',
-  contactEmail: 'connecting@educationandempowerment.org',
+  contactEmail: 'kim@educationandempowerment.org',
   keywords: ['Who We Are'],
   themeColor: '#ffffff',
   vulnerabilityDisclosurePath: '/vulnerability-disclosure-policy',
